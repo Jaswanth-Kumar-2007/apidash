@@ -105,4 +105,25 @@ void main() {
       'A: 1',
     ]);
   }, timeout: defaultTimeout);
+
+  test("split keeps ' + ' inside quoted values", () {
+    final args = splitAsCommandLineArgs(
+      """-d '1 + 1' -H "X-Math: 2 + 2" -d "say \\"a + b\\"" -d 'a +\nb'""",
+    );
+    expect(args, [
+      '-d',
+      '1 + 1',
+      '-H',
+      'X-Math: 2 + 2',
+      '-d',
+      'say "a + b"',
+      '-d',
+      'a +\nb',
+    ]);
+  }, timeout: defaultTimeout);
+
+  test('split removes stray + around quoted values', () {
+    final args = splitAsCommandLineArgs(r"""-d 'it'\''s + 1' + -H 'A: 1' +""");
+    expect(args, ['-d', "it's + 1", '-H', 'A: 1']);
+  }, timeout: defaultTimeout);
 }

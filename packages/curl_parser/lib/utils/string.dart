@@ -1,5 +1,12 @@
 import 'package:shlex/shlex.dart' as shlex;
 
+/// Matches an escaped character or a quoted string (group 1), or a standalone
+/// '+' outside of them.
+final _quotedOrStrayPlus = RegExp(
+  r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<!\S)\+(?!\S)""",
+  dotAll: true,
+);
+
 /// Splits a cURL command into tokens suitable for ArgParser.
 ///
 /// - Normalizes backslash-newline continuations and CRLF endings.
@@ -11,8 +18,12 @@ List<String> splitAsCommandLineArgs(String command) {
       .replaceAll(RegExp(r"\\\s*\r?\n"), ' ')
       .replaceAll('\r', '')
       .trim();
-  // Remove stray '+' line concatenation tokens if present in copied shells
-  normalized = normalized.replaceAll(RegExp(r"\s\+\s*\n?"), ' ');
+  // Remove stray '+' line concatenation tokens if present in copied shells.
+  // Escaped characters and quoted strings are matched first and kept as is.
+  normalized = normalized.replaceAllMapped(
+    _quotedOrStrayPlus,
+    (match) => match[1] ?? '',
+  );
   return shlex.split(normalized);
 }
 
